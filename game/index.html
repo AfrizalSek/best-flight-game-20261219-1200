@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Merapi Airlift II — Terbang Antar Gunung Api Nusantara</title>
+<style>
+  :root{
+    --ink:#0d1526; --panel:rgba(10,18,36,.88); --panel2:rgba(16,28,54,.94);
+    --gold:#ffc233; --gold2:#ff9d1c; --sky:#7fd4ff; --good:#37e08b; --bad:#ff5d5d;
+    --txt:#eef4ff; --dim:#a9bde0; --line:rgba(140,175,255,.35);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0a1224;color:var(--txt);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+  #stage{position:fixed;inset:0}
+  canvas#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+    justify-content:flex-start;overflow-y:auto;padding:18px 14px 26px;
+    background:linear-gradient(180deg,rgba(6,12,28,.55),rgba(6,12,28,.82))}
+  .screen.on{display:flex}
+  .title{font-size:clamp(30px,6.2vw,58px);font-weight:900;letter-spacing:.04em;line-height:1.02;
+    text-align:center;color:#fff;text-shadow:0 3px 0 #123,0 8px 26px rgba(0,0,0,.55)}
+  .title b{color:var(--gold)}
+  .subtitle{text-align:center;color:var(--dim);font-size:clamp(13px,2vw,17px);margin:6px 0 4px}
+  .scalebar{margin:10px auto 4px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .scalebar span{background:linear-gradient(180deg,#ffd75e,#ff9d1c);color:#241300;font-weight:900;
+    padding:8px 16px;border-radius:999px;font-size:clamp(15px,2.6vw,23px);letter-spacing:.05em;
+    box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0 6px}
+  button{font:inherit;font-weight:800;color:var(--txt);background:linear-gradient(180deg,#24406f,#16294e);
+    border:2px solid var(--line);border-radius:14px;padding:12px 22px;cursor:pointer;font-size:17px;
+    box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  button:hover{border-color:var(--gold)}
+  button.primary{background:linear-gradient(180deg,#ffd75e,#ff9d1c);color:#241300;border-color:#ffe9a8}
+  button.small{padding:8px 14px;font-size:14px;border-radius:10px}
+  button:disabled{opacity:.45;cursor:default}
+  .coins{font-weight:900;color:var(--gold);font-size:18px}
+  .panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px;
+    width:min(1060px,96vw);margin:10px auto}
+  .panel h2{margin:2px 0 10px;font-size:22px;letter-spacing:.03em}
+  .grid{display:grid;gap:10px}
+  .missions{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+  .card{background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:11px 12px;text-align:left}
+  .card.locked{opacity:.5}
+  .card .no{font-size:12px;color:var(--sky);font-weight:900;letter-spacing:.08em}
+  .card .nm{font-size:17px;font-weight:900;margin:2px 0}
+  .card .mt{font-size:13px;color:var(--dim);line-height:1.45}
+  .grade{display:inline-block;font-weight:900;border-radius:8px;padding:1px 8px;margin-left:6px}
+  .gA{background:#0d5c34;color:#8ff5bd}.gB{background:#7a5a00;color:#ffe08a}.gC{background:#6e2b12;color:#ffb59a}
+  .planes{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .refits{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .medals{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .stat{height:8px;background:#0a1730;border-radius:99px;overflow:hidden;margin:3px 0 7px}
+  .stat i{display:block;height:100%;background:linear-gradient(90deg,var(--sky),var(--good))}
+  .lbl{font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+  .modepick{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .modepick button.sel{border-color:var(--gold);background:linear-gradient(180deg,#6b4d00,#4a3400);color:#ffe9a8}
+  #hud{position:absolute;inset:0;pointer-events:none;display:none}
+  #hud.on{display:block}
+  #banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center;
+    background:rgba(8,16,34,.72);border:2px solid rgba(255,210,90,.65);border-radius:14px;
+    padding:6px 20px 8px;max-width:94vw}
+  #banner .bt{font-size:clamp(17px,3.4vw,30px);font-weight:900;letter-spacing:.05em;color:#fff;white-space:nowrap}
+  #banner .bt b{color:var(--gold)}
+  #banner .bs{font-size:clamp(11px,1.8vw,15px);color:var(--dim);font-weight:700;letter-spacing:.06em}
+  #msg{position:absolute;top:19%;left:50%;transform:translateX(-50%);text-align:center;
+    font-size:clamp(19px,3.6vw,34px);font-weight:900;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.7);
+    max-width:92vw}
+  #decision{position:absolute;left:50%;top:34%;transform:translateX(-50%);width:min(620px,94vw);
+    background:var(--panel2);border:3px solid var(--gold);border-radius:18px;padding:18px;
+    display:none;pointer-events:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+  #decision.on{display:block}
+  #decision h3{margin:0 0 6px;font-size:24px;color:#ffd75e}
+  #decision p{margin:4px 0 12px;color:var(--txt);font-size:16px;line-height:1.5}
+  #touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;
+    padding:0 12px 12px;pointer-events:none}
+  #touch.on{display:flex}
+  .tbtn{pointer-events:auto;width:64px;height:64px;border-radius:50%;font-size:24px;padding:0;
+    background:rgba(16,32,64,.75)}
+  .tcol{display:flex;gap:10px}
+  #result .big{font-size:clamp(40px,9vw,84px);font-weight:900;text-align:center;line-height:1}
+  .rows{max-width:520px;margin:12px auto;font-size:17px;line-height:1.9}
+  .rows b{float:right;color:var(--gold)}
+  .help{max-width:720px;line-height:1.65;font-size:16px}
+  .help kbd{background:#0a1730;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;
+    padding:1px 7px;font-family:inherit;font-weight:800}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (orientation:portrait){
+    .missions,.planes,.refits,.medals{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    #banner{padding:5px 12px 7px}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="Merapi Airlift II: game terbang antar gunung api Nusantara"></canvas>
+
+  <div id="hud">
+    <div id="banner"><div class="bt">MERAPI AIRLIFT <b>II</b></div>
+      <div class="bs">18 MISI · 42 CINCIN · 6 GUNUNG API</div></div>
+    <div id="msg"></div>
+    <div id="decision">
+      <h3 id="decTitle">FRONT BADAI DI DEPAN!</h3>
+      <p id="decText"></p>
+      <div class="btnrow">
+        <button id="decLand" class="primary">Mendarat Darurat</button>
+        <button id="decDivert">Memutar Menghindari (+2 cincin)</button>
+      </div>
+    </div>
+    <div id="touch">
+      <div class="tcol"><button class="tbtn" id="tLeft">◀</button><button class="tbtn" id="tRight">▶</button></div>
+      <div class="tcol"><button class="tbtn" id="tDown">▼</button><button class="tbtn" id="tUp">▲</button></div>
+    </div>
+  </div>
+
+  <section class="screen on" id="scrTitle">
+    <div class="title">MERAPI AIRLIFT <b>II</b></div>
+    <div class="subtitle">Terbang antar gunung api Nusantara — antar kargo, tembus cincin emas, mendarat mulus.</div>
+    <div class="scalebar"><span>18 MISI</span><span>42 CINCIN</span><span>6 GUNUNG API</span></div>
+    <div class="subtitle">Koin: <span class="coins" id="titleCoins">0</span> · Medali: <span id="titleMedals">0/9</span></div>
+    <div class="btnrow">
+      <button class="primary" id="btnFly">▶ TERBANG</button>
+      <button id="btnHangar">Hangar &amp; Refit</button>
+      <button id="btnMedals">Buku Medali</button>
+      <button id="btnHelp">Cara Main</button>
+    </div>
+    <div class="panel"><h2>Rute gunung api</h2><div class="grid missions" id="titleVolcanoes"></div></div>
+  </section>
+
+  <section class="screen" id="scrMissions">
+    <div class="title" style="font-size:clamp(24px,4.5vw,40px)">PILIH <b>MISI</b></div>
+    <div class="subtitle">Mode terbang:</div>
+    <div class="modepick" id="modePick"></div>
+    <div class="panel"><div class="grid missions" id="missionGrid"></div></div>
+    <div class="btnrow"><button id="btnBackTitle1">← Kembali</button></div>
+  </section>
+
+  <section class="screen" id="scrHangar">
+    <div class="title" style="font-size:clamp(24px,4.5vw,40px)">HANGAR &amp; <b>REFIT</b></div>
+    <div class="subtitle">Koin: <span class="coins" id="hangarCoins">0</span> — refit dipasang di luar penerbangan.</div>
+    <div class="panel"><h2>Pesawat (4)</h2><div class="grid planes" id="planeGrid"></div></div>
+    <div class="panel"><h2>Refit (12)</h2><div class="grid refits" id="refitGrid"></div></div>
+    <div class="btnrow"><button id="btnBackTitle2">← Kembali</button></div>
+  </section>
+
+  <section class="screen" id="scrMedals">
+    <div class="title" style="font-size:clamp(24px,4.5vw,40px)">BUKU <b>MEDALI</b></div>
+    <div class="panel"><div class="grid medals" id="medalGrid"></div></div>
+    <div class="btnrow"><button id="btnBackTitle3">← Kembali</button></div>
+  </section>
+
+  <section class="screen" id="scrHelp">
+    <div class="title" style="font-size:clamp(24px,4.5vw,40px)">CARA <b>MAIN</b></div>
+    <div class="panel help">
+      <p><b>Tujuan:</b> terbangkan kargo melewati cincin emas, lalu mendarat di landasan tujuan.
+      Pendaratan dinilai <b>A</b> (mulus), <b>B</b>, atau <b>C</b>. Selesaikan 18 misi di 6 gunung api.</p>
+      <p><kbd>←</kbd><kbd>→</kbd> atau <kbd>A</kbd><kbd>D</kbd> belok · <kbd>↑</kbd><kbd>↓</kbd> naik/turun ·
+      <kbd>W</kbd>/<kbd>S</kbd> gas/rem · seret mouse atau sentuh layar untuk mengemudi.</p>
+      <p><b>Front badai:</b> saat badai menghadang, pilih mendarat darurat (aman, misi selesai sebagian)
+      atau memutar menghindari (turbulensi + bahan bakar ekstra, tapi ada 2 cincin bonus).</p>
+      <p><b>Mendarat:</b> sejajarkan pesawat dengan landasan, turun perlahan, dan sentuh tanah dengan
+      kecepatan turun kecil untuk nilai A. Bahan bakar habis = mendarat paksa.</p>
+      <p>Koin dari cincin dan pendaratan dipakai membeli pesawat dan refit di hangar.</p>
+    </div>
+    <div class="btnrow"><button id="btnBackTitle4">← Kembali</button></div>
+  </section>
+
+  <section class="screen" id="scrResult">
+    <div class="title" style="font-size:clamp(24px,4.5vw,40px)">HASIL <b>MISI</b></div>
+    <div class="panel" id="result">
+      <div class="big" id="resGrade">A</div>
+      <div class="rows" id="resRows"></div>
+      <div class="btnrow">
+        <button class="primary" id="btnAgain">Terbang Lagi</button>
+        <button id="btnToMissions">Daftar Misi</button>
+        <button id="btnToTitle">Menu Utama</button>
+      </div>
+    </div>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script>
+"use strict";
+/* ================================================================
+   MERAPI AIRLIFT II — flight game antar gunung api Nusantara.
+   18 misi · 42 cincin · 6 gunung api · 4 pesawat · 3 front badai
+   12 refit · 9 medali · 3 mode · pendaratan A/B/C.
+   Canvas 2D pseudo-3D chase view + menu DOM. Tanpa aset luar.
+   ================================================================ */
+
+/* ---------- data dunia ---------- */
+const VOLCANOES = [
+  { id:"merapi",  name:"MERAPI",  elev:2930, region:"Jawa Tengah", hue:18,  sky:["#2a4d8f","#7fb2e8","#ffd9a0"], ground:"#3f6b3a", peak:"#6b4a35" },
+  { id:"semeru",  name:"SEMERU",  elev:3676, region:"Jawa Timur",  hue:210, sky:["#274b86","#6fa5e0","#ffe3b3"], ground:"#46683c", peak:"#5d4a3d" },
+  { id:"bromo",   name:"BROMO",   elev:2329, region:"Jawa Timur",  hue:28,  sky:["#3a4a8a","#93b6e8","#ffd2a8"], ground:"#7a6a45", peak:"#7d5a40" },
+  { id:"agung",   name:"AGUNG",   elev:3031, region:"Bali",        hue:160, sky:["#1f5f7a","#6fc3d8","#ffedb8"], ground:"#3c7048", peak:"#5a4636" },
+  { id:"rinjani", name:"RINJANI", elev:3726, region:"Lombok",      hue:190, sky:["#2b4f92","#7db8ea","#ffe9c4"], ground:"#40704a", peak:"#66503c" },
+  { id:"kerinci", name:"KERINCI", elev:3805, region:"Sumatra",     hue:120, sky:["#2c5a6e","#7fc4c9","#fff0c0"], ground:"#2f6b46", peak:"#54463a" },
+];
+const STORMS = [
+  { id:"barat",   name:"BADAI BARAT",   desc:"Front barat menutup rute. Angin silang kencang dari kiri." },
+  { id:"selatan", name:"SIKLON SELATAN",desc:"Siklon selatan berputar di jalur turun. Turbulensi berat." },
+  { id:"timur",   name:"FRONT TIMUR",   desc:"Front timur membawa hujan abu dan awan rendah." },
+];
+/* 18 misi: 3 per gunung api. Cincin: 6 misi x3 + 12 misi x2 = 42. */
+const MISSIONS = [
+  { v:0, name:"Kargo Pagi Sleman",     rings:3, len:5200, storm:-1, cargo:"Sayur segar" },
+  { v:0, name:"Lintas Lereng Merapi",  rings:2, len:5800, storm:-1, cargo:"Obat-obatan" },
+  { v:0, name:"Evakuasi Kaliurang",    rings:2, len:6400, storm:0,  cargo:"Tenda darurat" },
+  { v:1, name:"Antar Beras Lumajang",  rings:3, len:5600, storm:-1, cargo:"Beras 2 ton" },
+  { v:1, name:"Puncak Mahameru",       rings:2, len:6600, storm:-1, cargo:"Peralatan SAR" },
+  { v:1, name:"Abu Semeru",            rings:2, len:7000, storm:1,  cargo:"Masker & air" },
+  { v:2, name:"Pasir Berbisik",        rings:3, len:5400, storm:-1, cargo:"Pakan ternak" },
+  { v:2, name:"Kawah Bromo",           rings:2, len:6200, storm:-1, cargo:"Bibit kentang" },
+  { v:2, name:"Senja Tengger",         rings:2, len:6800, storm:2,  cargo:"Logistik pos" },
+  { v:3, name:"Pagi di Karangasem",    rings:3, len:5800, storm:-1, cargo:"Buah tropis" },
+  { v:3, name:"Lereng Agung",          rings:2, len:6600, storm:-1, cargo:"Semen ringan" },
+  { v:3, name:"Hujan Bali Timur",      rings:2, len:7200, storm:0,  cargo:"Genset kecil" },
+  { v:4, name:"Danau Segara Anak",     rings:3, len:6000, storm:-1, cargo:"Ikan segar" },
+  { v:4, name:"Punggung Rinjani",      rings:2, len:7000, storm:-1, cargo:"Tenda pendaki" },
+  { v:4, name:"Angin Lombok",          rings:2, len:7400, storm:1,  cargo:"Bahan bakar" },
+  { v:5, name:"Teh Kayu Aro",          rings:3, len:6200, storm:-1, cargo:"Teh premium" },
+  { v:5, name:"Atap Sumatra",          rings:2, len:7200, storm:-1, cargo:"Alat ukur" },
+  { v:5, name:"Badai Kerinci",         rings:2, len:7800, storm:2,  cargo:"Kargo medis" },
+];
+const PLANES = [
+  { id:"capung", name:"CAPUNG",      desc:"Latih ringan, lincah di lembah sempit.", cost:0,   speed:1.00, agility:1.25, tank:1.00, cargo:1.0, body:"#e8eef7", trim:"#2f6fd0" },
+  { id:"elang",  name:"ELANG",       desc:"Kargo menengah, tangki lebih besar.",     cost:150, speed:1.08, agility:1.05, tank:1.30, cargo:1.2, body:"#f3e9d2", trim:"#d07a2f" },
+  { id:"garuda", name:"GARUDA MUDA", desc:"Cepat dan stabil di ketinggian.",         cost:400, speed:1.20, agility:1.10, tank:1.45, cargo:1.5, body:"#e9f6ea", trim:"#2f9e5f" },
+  { id:"rajawali",name:"RAJAWALI",   desc:"Angkut berat jarak jauh antar pulau.",    cost:900, speed:1.28, agility:0.92, tank:1.80, cargo:2.0, body:"#f7e8e8", trim:"#c23b4e" },
+];
+const REFITS = [
+  { id:"turbo",   name:"Mesin Turbo",     cost:60,  desc:"+10% kecepatan jelajah",        fx:{speed:.10} },
+  { id:"tank",    name:"Tangki Ekstra",   cost:50,  desc:"+25% bahan bakar",              fx:{tank:.25} },
+  { id:"wing",    name:"Sayap Lebar",     cost:55,  desc:"+15% kelincahan belok",         fx:{agility:.15} },
+  { id:"compass", name:"Kompas Presisi",  cost:40,  desc:"Cincin 20% lebih lebar",        fx:{ring:.20} },
+  { id:"radio",   name:"Radio Cuaca",     cost:45,  desc:"Turbulensi badai -40%",         fx:{calm:.40} },
+  { id:"lamp",    name:"Lampu Landas",    cost:35,  desc:"Panduan mendarat lebih jelas",   fx:{guide:1} },
+  { id:"tire",    name:"Ban Tundra",      cost:50,  desc:"Toleransi sentuh tanah +30%",   fx:{soft:.30} },
+  { id:"cabin",   name:"Kabin Kargo",     cost:70,  desc:"+25% koin misi",                fx:{cargo:.25} },
+  { id:"auto",    name:"Autopilot Ringan",cost:80,  desc:"Pesawat menstabilkan diri",     fx:{stable:1} },
+  { id:"paint",   name:"Cat Anti-Es",     cost:45,  desc:"Hemat bahan bakar 15%",         fx:{sip:.15} },
+  { id:"prop",    name:"Baling Karbon",   cost:65,  desc:"+8% kecepatan, +8% lincah",     fx:{speed:.08,agility:.08} },
+  { id:"map",     name:"Peta Relief",     cost:40,  desc:"Label gunung + petunjuk rute",  fx:{map:1} },
+];
+const MEDALS = [
+  { id:"first",  name:"Penerbangan Perdana", desc:"Selesaikan misi pertama" },
+  { id:"perfect",name:"Cincin Sempurna",     desc:"Ambil semua cincin dalam satu misi" },
+  { id:"gradeA", name:"Pendaratan A",        desc:"Darat dengan nilai A" },
+  { id:"tripleA",name:"Tiga A Beruntun",     desc:"Nilai A tiga misi berturut-turut" },
+  { id:"storm",  name:"Penakluk Badai",      desc:"Memutar badai dan tetap mendarat" },
+  { id:"six",    name:"Jelajah 6 Gunung",    desc:"Mendarat di keenam gunung api" },
+  { id:"frugal", name:"Hemat Bahan Bakar",   desc:"Mendarat dengan sisa bahan bakar >40%" },
+  { id:"rich",   name:"Kargo Penuh",         desc:"Kumpulkan total 500 koin" },
+  { id:"master", name:"Master Merapi",       desc:"Selesaikan seluruh 18 misi" },
+];
+const MODES = [
+  { id:"santai", name:"SANTAI", fuel:1.35, ring:1.30, wind:0.4, coin:0.8, desc:"Pelan, cincin lebar, bahan bakar longgar" },
+  { id:"standar",name:"STANDAR",fuel:1.00, ring:1.00, wind:1.0, coin:1.0, desc:"Pengalaman utama" },
+  { id:"badai",  name:"BADAI",  fuel:0.80, ring:0.78, wind:1.8, coin:1.5, desc:"Turbulensi selalu, koin 1,5x" },
+];
+
+/* ---------- util ---------- */
+const $ = (id) => document.getElementById(id);
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp = (a,b,t) => a+(b-a)*t;
+function mulberry(seed){ let s = seed>>>0 || 1; return function(){ s|=0; s=s+0x6D2B79F5|0;
+  let t = Math.imul(s^s>>>15, 1|s); t = t+Math.imul(t^t>>>7, 61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296; }; }
+const fmtM = (n) => n.toLocaleString("id-ID").replace(/,/g,".");
+
+/* ---------- simpanan ---------- */
+const SAVE_KEY = "merapi-airlift-ii-v1";
+let save = { coins:0, totalCoins:0, plane:"capung", planes:["capung"], refits:[],
+             done:{}, medals:[], mode:"standar", streakA:0 };
+try { const raw = localStorage.getItem(SAVE_KEY); if (raw) save = Object.assign(save, JSON.parse(raw)); } catch(e){}
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+function fxSum(key){ let s=0; for (const id of save.refits){ const r=REFITS.find(x=>x.id===id); if(r&&r.fx[key]) s+=r.fx[key]; } return s; }
+function planeNow(){ return PLANES.find(p=>p.id===save.plane) || PLANES[0]; }
+function modeNow(){ return MODES.find(m=>m.id===save.mode) || MODES[1]; }
+function missionUnlocked(i){ return i===0 || !!save.done[i-1]; }
+/* ---------- keadaan permainan ---------- */
+const cv = $("view"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", resize); resize();
+
+const G = {
+  screen:"title", mission:0, mode:modeNow(), plane:planeNow(),
+  dist:0, lat:0, alt:420, speed:0, throttle:.55, heading:90, bank:0, pitch:0,
+  fuel:100, fuelMax:100, rings:[], ringsGot:0, ringsTotal:0,
+  stormAt:-1, stormState:"none", diverted:false, turbulence:0,
+  phase:"fly", landT:0, grade:null, coinsEarned:0, time:0, msgT:0,
+  clouds:[], ridges:[], trees:[], seed:1, shotMode:null, frozen:false,
+  crash:false, finished:false, windPhase:0,
+};
+const keys = {};
+let drag = null;
+
+function buildWorld(seed){
+  const rnd = mulberry(seed*7919+13);
+  G.clouds = []; for (let i=0;i<46;i++) G.clouds.push({ d:rnd()*9000, x:(rnd()*2-1)*900, y:520+rnd()*420, s:.6+rnd()*1.5, a:.25+rnd()*.5 });
+  G.ridges = [];
+  for (let layer=0; layer<3; layer++){
+    const pts = []; let y = 0;
+    for (let i=0;i<=40;i++){ y = clamp(y + (rnd()*2-1)*46, -90, 90); pts.push(y); }
+    G.ridges.push({ pts, par:[.12,.3,.55][layer], base:[.60,.68,.78][layer], amp:[.10,.13,.16][layer] });
+  }
+  G.trees = []; for (let i=0;i<130;i++) G.trees.push({ d:rnd()*9000, x:(rnd()*2-1)*700, s:.5+rnd()*1.1 });
+}
+function setupMission(idx, seed){
+  const m = MISSIONS[idx];
+  G.mission = idx; G.mode = modeNow(); G.plane = planeNow(); G.seed = seed;
+  buildWorld(seed + idx*101);
+  const rnd = mulberry(seed*104729 + idx*331);
+  G.rings = [];
+  const n = m.rings;
+  for (let i=0;i<n;i++){
+    const frac = (i+1)/(n+1);
+    G.rings.push({ d: m.len*frac, x:(rnd()*2-1)*230, y: 300 + rnd()*260, r: 120, got:false, missed:false, bonus:false });
+  }
+  G.ringsTotal = n; G.ringsGot = 0;
+  G.stormAt = m.storm >= 0 ? m.len*0.52 : -1;
+  G.stormState = m.storm >= 0 ? "ahead" : "none";
+  G.diverted = false; G.turbulence = 0;
+  G.dist = 0; G.lat = 0; G.alt = 420; G.speed = 62; G.throttle = .55; G.heading = 90;
+  G.bank = 0; G.pitch = 0;
+  G.fuelMax = 100 * G.plane.tank * (1+fxSum("tank")) * G.mode.fuel;
+  G.fuel = G.fuelMax;
+  G.phase = "fly"; G.grade = null; G.coinsEarned = 0; G.time = 0;
+  G.crash = false; G.finished = false; G.landT = 0;
+}
+function volcano(){ return VOLCANOES[MISSIONS[G.mission].v]; }
+function missionLen(){ return MISSIONS[G.mission].len + (G.diverted ? 1400 : 0); }
+
+/* ---------- proyeksi pseudo-3D ---------- */
+/* Kamera di belakang pesawat: dunia digeser oleh lat/alt pesawat. */
+function horizonY(){ return H*0.46 - (G.alt-420)*0.06; }
+function project(d, x, y){
+  const dz = d - G.dist;
+  if (dz < 6) return null;
+  const f = 900 / dz;
+  const sx = W/2 + (x - G.lat) * f * 1.9;
+  const sy = horizonY() + (G.alt - y) * f * 1.35 + dz*0.012;
+  return { x:sx, y:sy, s:f, dz };
+}
+
+/* ---------- render scene ---------- */
+function drawSky(){
+  const v = volcano();
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, v.sky[0]); g.addColorStop(.55, v.sky[1]); g.addColorStop(.78, v.sky[2]); g.addColorStop(1, v.ground);
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  /* matahari */
+  const sunX = W*0.78 - G.lat*0.06, sunY = H*0.16;
+  const sg = ctx.createRadialGradient(sunX,sunY,4,sunX,sunY,120);
+  sg.addColorStop(0,"rgba(255,246,200,.95)"); sg.addColorStop(.25,"rgba(255,220,140,.55)"); sg.addColorStop(1,"rgba(255,220,140,0)");
+  ctx.fillStyle = sg; ctx.fillRect(sunX-130,sunY-130,260,260);
+  ctx.fillStyle = "#fff3c4"; ctx.beginPath(); ctx.arc(sunX,sunY,17,0,7); ctx.fill();
+}
+function ridgePath(layer, color){
+  const r = G.ridges[layer]; if (!r) return;
+  const shift = (G.dist*r.par*0.05 + G.lat*r.par*0.35) % (W/8);
+  ctx.fillStyle = color; ctx.beginPath();
+  const baseY = H*r.base - (G.alt-420)*0.03*(layer+1);
+  ctx.moveTo(-40, H+4);
+  for (let i=0;i<=40;i++){
+    const x = (i/40)*(W+80) - 40 - shift;
+    const y = baseY + r.pts[i]*r.amp*3.2 - Math.abs(Math.sin(i*1.7+layer))*H*0.05;
+    ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W+40,H+4); ctx.closePath(); ctx.fill();
+}
+function drawVolcano(){
+  const v = volcano();
+  const m = MISSIONS[G.mission];
+  /* gunung api utama di sisi rute: membesar saat mendekat */
+  const vd = m.len*0.42;
+  const p = project(vd, 620, 0);
+  const far = project(vd, 620, 0);
+  const baseY = horizonY() + H*0.10;
+  const prog = clamp(G.dist/m.len, 0, 1);
+  const scale = lerp(.55, 1.5, Math.sin(clamp(prog*1.15,0,1)*Math.PI*0.5));
+  const cx = W*0.72 - G.lat*0.22*scale;
+  const wHalf = Math.min(W*0.30, 300)*scale, peakH = Math.min(H*0.42, 330)*scale;
+  /* lereng */
+  const g = ctx.createLinearGradient(cx, baseY-peakH, cx, baseY);
+  g.addColorStop(0, v.peak); g.addColorStop(1, "#2e4630");
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(cx-wHalf, baseY); ctx.lineTo(cx-wHalf*0.16, baseY-peakH*0.97);
+  ctx.lineTo(cx+wHalf*0.10, baseY-peakH); ctx.lineTo(cx+wHalf*0.20, baseY-peakH*0.90);
+  ctx.lineTo(cx+wHalf, baseY); ctx.closePath(); ctx.fill();
+  /* bayangan lereng kanan */
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath();
+  ctx.moveTo(cx+wHalf*0.10, baseY-peakH); ctx.lineTo(cx+wHalf*0.20, baseY-peakH*0.90);
+  ctx.lineTo(cx+wHalf, baseY); ctx.lineTo(cx+wHalf*0.30, baseY); ctx.closePath(); ctx.fill();
+  /* kawah + asap */
+  ctx.fillStyle = "#241a12"; ctx.beginPath();
+  ctx.ellipse(cx+wHalf*0.02, baseY-peakH*0.985, wHalf*0.15, peakH*0.035, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,120,40,.85)"; ctx.beginPath();
+  ctx.ellipse(cx+wHalf*0.02, baseY-peakH*0.985, wHalf*0.07, peakH*0.018, 0, 0, 7); ctx.fill();
+  for (let i=0;i<5;i++){
+    const t = ((G.time*0.14 + i*0.2) % 1);
+    ctx.fillStyle = `rgba(235,238,245,${.34*(1-t)})`;
+    ctx.beginPath();
+    ctx.ellipse(cx+wHalf*0.02 + t*60*scale, baseY-peakH - t*90*scale, (10+t*46)*scale, (7+t*26)*scale, 0, 0, 7);
+    ctx.fill();
+  }
+  /* label gunung */
+  const ly = Math.max(baseY - peakH - 16*scale, 124);
+  ctx.font = `900 ${Math.round(17*scale+4)}px "Segoe UI",sans-serif`;
+  ctx.textAlign = "center";
+  const label = `${v.name} · ${fmtM(v.elev)} m`;
+  const tw = ctx.measureText(label).width;
+  ctx.fillStyle = "rgba(8,16,34,.78)";
+  roundRect(cx-tw/2-10, ly-22*scale, tw+20, 30*scale, 8); ctx.fill();
+  ctx.strokeStyle = "rgba(255,210,90,.8)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.fillText(label, cx, ly);
+  ctx.font = `700 ${Math.round(11*scale+3)}px "Segoe UI",sans-serif`;
+  ctx.fillStyle = "#cfe2ff"; ctx.fillText(v.region, cx, ly+15*scale);
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawGround(){
+  const v = volcano();
+  const hy = horizonY();
+  const g = ctx.createLinearGradient(0,hy,0,H);
+  g.addColorStop(0, shade(v.ground, 26)); g.addColorStop(1, shade(v.ground,-18));
+  ctx.fillStyle = g; ctx.fillRect(0,hy,W,H-hy);
+  /* petak sawah bergerak */
+  ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.lineWidth = 1;
+  const rows = 14;
+  for (let i=0;i<rows;i++){
+    const t = ((i/rows) + (G.dist*0.0016 % (1/rows))) ;
+    const y = hy + Math.pow(t,1.7)*(H-hy);
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+  /* terasering: pita warna bergantian yang mengalir mendekat */
+  for (let i=0;i<9;i++){
+    const seg = 420;
+    const base = Math.floor(G.dist/seg)*seg + i*seg;
+    const a = project(base, -900, 0), b = project(base+seg, 900, 0);
+    if (!a || !b) continue;
+    ctx.fillStyle = (Math.floor(base/seg)%2===0) ? "rgba(255,255,190,.07)" : "rgba(0,60,20,.10)";
+    ctx.fillRect(0, b.y, W, Math.max(1, a.y-b.y));
+  }
+  /* sungai berkelok */
+  ctx.strokeStyle = "rgba(140,210,255,.5)"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let d=200; d<3000; d+=160){
+    const p = project(G.dist + d, Math.sin((G.dist+d)*0.0016)*420 - 260, 0);
+    if (!p) continue;
+    if (d===200) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+  for (let i=-8;i<=8;i++){
+    const x0 = W/2 + (i*140 - G.lat*1.4);
+    ctx.beginPath(); ctx.moveTo(W/2 + (x0-W/2)*0.06, hy); ctx.lineTo(x0, H); ctx.stroke();
+  }
+  /* pohon */
+  for (const tr of G.trees){
+    const p = project(tr.d + Math.floor(G.dist/9000)*9000, tr.x, 0);
+    if (!p || p.dz > 3200) continue;
+    const s = p.s*tr.s;
+    if (s < .06) continue;
+    ctx.fillStyle = "#274d26";
+    ctx.beginPath(); ctx.arc(p.x, p.y-26*s, 16*s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#3c2a18"; ctx.fillRect(p.x-2*s, p.y-16*s, 4*s, 16*s);
+  }
+}
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1),16);
+  const r = clamp((n>>16)+amt,0,255), g = clamp((n>>8&255)+amt,0,255), b = clamp((n&255)+amt,0,255);
+  return `rgb(${r},${g},${b})`;
+}
+function drawRunway(){
+  const L = missionLen();
+  const near = project(L, 0, 0), far = project(L+900, 0, 0);
+  if (!near) return;
+  const halfNear = 90*near.s*1.9, halfFar = far ? 90*far.s*1.9 : 2;
+  const yN = near.y, yF = far ? far.y : horizonY();
+  /* apron */
+  ctx.fillStyle = "#3a3f47"; ctx.beginPath();
+  ctx.moveTo(near.x-halfNear, yN); ctx.lineTo(near.x+halfNear, yN);
+  ctx.lineTo((far?far.x:near.x)+halfFar, yF); ctx.lineTo((far?far.x:near.x)-halfFar, yF);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#f5f7fa"; ctx.lineWidth = Math.max(1, 3*near.s);
+  ctx.beginPath(); ctx.moveTo(near.x-halfNear,yN); ctx.lineTo((far?far.x:near.x)-halfFar,yF); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(near.x+halfNear,yN); ctx.lineTo((far?far.x:near.x)+halfFar,yF); ctx.stroke();
+  /* garis tengah */
+  ctx.strokeStyle = "#ffd75e";
+  for (let i=0;i<7;i++){
+    const d0 = L + i*120, d1 = d0+60;
+    const a = project(d0,0,0), b = project(d1,0,0);
+    if (!a || !b) continue;
+    ctx.lineWidth = Math.max(1, 4*a.s);
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+  /* lampu landas */
+  for (let i=0;i<8;i++){
+    const d = L + i*110;
+    for (const side of [-1,1]){
+      const p = project(d, side*95, 0); if (!p) continue;
+      ctx.fillStyle = fxSum("lamp") ? "#ffe98a" : "#cfd8e6";
+      ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(1.4,4*p.s),0,7); ctx.fill();
+    }
+  }
+  /* label landasan */
+  const lp = project(L+420, 0, 0);
+  if (lp && lp.dz < 2600){
+    ctx.font = `900 ${Math.round(clamp(30*lp.s,11,26))}px "Segoe UI",sans-serif`;
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+    ctx.fillText("LANDASAN " + volcano().name, lp.x, lp.y - 14*lp.s - 6);
+  }
+}
+function drawRings(){
+  const ringScale = G.mode.ring * (1+fxSum("ring"));
+  for (const r of G.rings){
+    if (r.got || r.missed) continue;
+    const p = project(r.d, r.x, r.y);
+    if (!p || p.dz > 3400) continue;
+    const R = r.r * ringScale * p.s * 1.55;
+    if (R < 3) continue;
+    const pulse = 1 + Math.sin(G.time*4 + r.d)*0.03;
+    ctx.save();
+    ctx.strokeStyle = r.bonus ? "#7df0ff" : "#ffc233";
+    ctx.lineWidth = Math.max(2, R*0.14);
+    ctx.shadowColor = r.bonus ? "#39c2ff" : "#ff9d1c"; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(p.x, p.y, R*pulse, 0, 7); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = Math.max(1, R*0.045);
+    ctx.beginPath(); ctx.arc(p.x, p.y, R*pulse*0.86, 0, 7); ctx.stroke();
+    /* tiang penanda */
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = Math.max(1, R*0.03);
+    ctx.beginPath(); ctx.moveTo(p.x-R*pulse, p.y); ctx.lineTo(p.x-R*pulse, p.y+R*1.7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x+R*pulse, p.y); ctx.lineTo(p.x+R*pulse, p.y+R*1.7); ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawClouds(){
+  for (const c of G.clouds){
+    const d = c.d + Math.floor(G.dist/9000)*9000;
+    const p = project(d, c.x, c.y);
+    if (!p || p.dz > 4200) continue;
+    const s = p.s*c.s;
+    if (s < .05) continue;
+    ctx.fillStyle = `rgba(255,255,255,${c.a})`;
+    for (let i=0;i<4;i++){
+      ctx.beginPath();
+      ctx.ellipse(p.x + (i-1.5)*34*s, p.y + (i%2)*8*s, 44*s, 20*s, 0, 0, 7); ctx.fill();
+    }
+  }
+}
+function drawStormWall(){
+  if (G.stormState !== "ahead" && G.stormState !== "inside" && G.stormState !== "decide") return;
+  const p = project(G.stormAt + 700, 0, 380);
+  if (!p) return;
+  const wdt = W*1.5, hgt = H*0.62;
+  const x = p.x - wdt/2, y = horizonY() - hgt*0.55;
+  const g = ctx.createLinearGradient(0,y,0,y+hgt);
+  g.addColorStop(0,"rgba(24,30,52,.92)"); g.addColorStop(.7,"rgba(38,48,78,.88)"); g.addColorStop(1,"rgba(38,48,78,.15)");
+  ctx.fillStyle = g; ctx.fillRect(x,y,wdt,hgt);
+  /* gumpalan awan badai */
+  const rnd = mulberry(99);
+  ctx.fillStyle = "rgba(16,22,42,.85)";
+  for (let i=0;i<16;i++){
+    const cx = x + rnd()*wdt, cy = y + rnd()*hgt*0.4;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 60+rnd()*120, 26+rnd()*40, 0, 0, 7); ctx.fill();
+  }
+  /* kilat */
+  if (Math.sin(G.time*7.3) > .86){
+    ctx.strokeStyle = "rgba(255,246,170,.95)"; ctx.lineWidth = 3;
+    const lx = x + wdt*(0.3+0.4*((G.time*0.7)%1));
+    ctx.beginPath(); ctx.moveTo(lx, y+hgt*0.2);
+    ctx.lineTo(lx-14, y+hgt*0.45); ctx.lineTo(lx+8, y+hgt*0.45); ctx.lineTo(lx-10, y+hgt*0.72); ctx.stroke();
+  }
+  /* hujan */
+  ctx.strokeStyle = "rgba(190,215,255,.35)"; ctx.lineWidth = 1;
+  for (let i=0;i<50;i++){
+    const rx = x + ((i*97 + G.time*420) % wdt), ry = y + hgt*0.35 + ((i*57 + G.time*700) % (hgt*0.6));
+    ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx-5,ry+16); ctx.stroke();
+  }
+  ctx.font = `900 ${Math.round(clamp(W*0.03,16,30))}px "Segoe UI",sans-serif`;
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffd75e";
+  ctx.fillText("⚠ " + STORMS[MISSIONS[G.mission].storm].name, p.x, y + 34);
+}
+/* ---------- pesawat (chase view, dilihat dari belakang-atas) ---------- */
+function drawPlane(){
+  const px = W/2 + G.bank*W*0.05;
+  const py = H*0.605 - G.pitch*H*0.05 + Math.sin(G.time*2.1)*3;
+  const s = Math.min(W,H)/620;               /* skala pesawat besar dalam frame */
+  const pl = G.plane;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(G.bank*0.55);
+  ctx.scale(s, s);
+  /* bayangan di tanah */
+  ctx.fillStyle = "rgba(0,0,0,.20)";
+  ctx.beginPath(); ctx.ellipse(0, 150, 150, 22, 0, 0, 7); ctx.fill();
+  /* sayap */
+  const wingG = ctx.createLinearGradient(-260,0,260,0);
+  wingG.addColorStop(0, shade(pl.body,-34)); wingG.addColorStop(.5, pl.body); wingG.addColorStop(1, shade(pl.body,-34));
+  ctx.fillStyle = wingG;
+  ctx.beginPath();
+  ctx.moveTo(-262, 26); ctx.lineTo(-70, -6); ctx.lineTo(70, -6); ctx.lineTo(262, 26);
+  ctx.lineTo(250, 46); ctx.lineTo(60, 22); ctx.lineTo(-60, 22); ctx.lineTo(-250, 46);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(10,20,40,.45)"; ctx.lineWidth = 3; ctx.stroke();
+  /* garis trim sayap + lampu ujung */
+  ctx.fillStyle = pl.trim;
+  ctx.fillRect(-258, 30, 60, 9); ctx.fillRect(198, 30, 60, 9);
+  ctx.fillStyle = "#ff4444"; ctx.beginPath(); ctx.arc(-258, 34, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = "#37e08b"; ctx.beginPath(); ctx.arc(258, 34, 7, 0, 7); ctx.fill();
+  /* mesin + baling-baling */
+  for (const side of [-1,1]){
+    const ex = side*118;
+    ctx.fillStyle = shade(pl.trim,-16);
+    roundRect(ex-26, -16, 52, 44, 12); ctx.fill();
+    ctx.strokeStyle = "rgba(10,20,40,.4)"; ctx.lineWidth = 2; ctx.stroke();
+    /* cakram baling */
+    ctx.fillStyle = "rgba(220,232,248,.30)";
+    ctx.beginPath(); ctx.ellipse(ex, 2, 15, 52, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(240,248,255,.55)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(ex, 2, 15, 52, 0, 0, 7); ctx.stroke();
+    const a = G.time*38 + (side>0?1.2:0);
+    ctx.strokeStyle = "rgba(30,36,48,.85)"; ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ex + Math.cos(a)*6, 2 + Math.sin(a)*48);
+    ctx.lineTo(ex - Math.cos(a)*6, 2 - Math.sin(a)*48); ctx.stroke();
+    ctx.fillStyle = "#ffd75e"; ctx.beginPath(); ctx.arc(ex, 2, 6, 0, 7); ctx.fill();
+  }
+  /* badan */
+  const bodyG = ctx.createLinearGradient(0,-120,0,90);
+  bodyG.addColorStop(0, shade(pl.body, 18)); bodyG.addColorStop(.55, pl.body); bodyG.addColorStop(1, shade(pl.body,-42));
+  ctx.fillStyle = bodyG;
+  ctx.beginPath();
+  ctx.moveTo(0, -128);
+  ctx.bezierCurveTo(34, -108, 42, -60, 40, -6);
+  ctx.bezierCurveTo(38, 44, 30, 74, 16, 92);
+  ctx.lineTo(-16, 92);
+  ctx.bezierCurveTo(-30, 74, -38, 44, -40, -6);
+  ctx.bezierCurveTo(-42, -60, -34, -108, 0, -128);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(10,20,40,.5)"; ctx.lineWidth = 3; ctx.stroke();
+  /* garis trim badan */
+  ctx.fillStyle = pl.trim;
+  ctx.beginPath();
+  ctx.moveTo(-40, -2); ctx.lineTo(40, -2); ctx.lineTo(38, 12); ctx.lineTo(-38, 12); ctx.closePath(); ctx.fill();
+  /* kokpit kaca */
+  const cg = ctx.createLinearGradient(0,-122,0,-66);
+  cg.addColorStop(0,"#bfe9ff"); cg.addColorStop(1,"#2c6ea8");
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.moveTo(0,-120); ctx.bezierCurveTo(22,-106,27,-84,25,-66);
+  ctx.lineTo(-25,-66); ctx.bezierCurveTo(-27,-84,-22,-106,0,-120);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(8,20,40,.6)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.65)";
+  ctx.beginPath(); ctx.ellipse(-9,-96,6,16,-.3,0,7); ctx.fill();
+  /* jendela kabin */
+  ctx.fillStyle = "#22486e";
+  for (let i=0;i<3;i++){ roundRect(-30, -48+i*22, 12, 12, 4); ctx.fill(); roundRect(18, -48+i*22, 12, 12, 4); ctx.fill(); }
+  /* ekor */
+  ctx.fillStyle = pl.trim;
+  ctx.beginPath();
+  ctx.moveTo(0, 88); ctx.lineTo(-13, 128); ctx.lineTo(13, 128); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(10,20,40,.45)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = wingG;
+  ctx.beginPath();
+  ctx.moveTo(-84, 108); ctx.lineTo(84, 108); ctx.lineTo(72, 124); ctx.lineTo(-72, 124); ctx.closePath(); ctx.fill();
+  ctx.stroke();
+  /* nama di ekor */
+  ctx.fillStyle = "#fff"; ctx.font = "900 15px \"Segoe UI\",sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(pl.name, 0, 118);
+  ctx.restore();
+}
+
+/* ---------- instrumen ---------- */
+function gauge(cx, cy, r, frac, label, value, color, ticks){
+  ctx.save();
+  ctx.fillStyle = "rgba(8,16,34,.88)";
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fill();
+  ctx.strokeStyle = "rgba(150,185,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
+  const a0 = Math.PI*0.75, a1 = Math.PI*2.25;
+  ctx.strokeStyle = "rgba(200,220,255,.5)"; ctx.lineWidth = 2;
+  for (let i=0;i<=ticks;i++){
+    const a = a0 + (a1-a0)*i/ticks;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*r*.78, cy+Math.sin(a)*r*.78);
+    ctx.lineTo(cx+Math.cos(a)*r*.90, cy+Math.sin(a)*r*.90); ctx.stroke();
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, r*.09);
+  ctx.beginPath(); ctx.arc(cx,cy,r*.84, a0, a0+(a1-a0)*clamp(frac,0,1)); ctx.stroke();
+  const na = a0 + (a1-a0)*clamp(frac,0,1);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, r*.07);
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(na)*r*.72, cy+Math.sin(na)*r*.72); ctx.stroke();
+  ctx.fillStyle = "#ffd75e"; ctx.beginPath(); ctx.arc(cx,cy,r*.12,0,7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+  ctx.font = `900 ${Math.round(r*.34)}px "Segoe UI",sans-serif`;
+  ctx.fillText(value, cx, cy + r*.48);
+  ctx.font = `800 ${Math.round(r*.22)}px "Segoe UI",sans-serif`;
+  ctx.fillStyle = "#a9bde0"; ctx.fillText(label, cx, cy + r*.72);
+  ctx.restore();
+}
+function drawHUD(){
+  const m = MISSIONS[G.mission];
+  const kmh = Math.round(G.speed*3.6);
+  const altM = Math.round(G.alt);
+  const hdg = ((Math.round(G.heading)%360)+360)%360;
+  const fuelFrac = clamp(G.fuel/G.fuelMax, 0, 1);
+  /* panel instrumen bawah: 6 gauge */
+  const panelH = Math.min(118, H*0.20);
+  const py = H - panelH/2 - 8;
+  ctx.fillStyle = "rgba(6,12,28,.82)";
+  roundRect(W/2 - Math.min(W*0.46, 430), H-panelH-14, Math.min(W*0.92, 860), panelH+8, 16); ctx.fill();
+  ctx.strokeStyle = "rgba(140,175,255,.4)"; ctx.lineWidth = 2; ctx.stroke();
+  const r = panelH*0.40;
+  const gap = Math.min(W*0.92,860)/6;
+  const x0 = W/2 - gap*2.5;
+  gauge(x0+gap*0, py, r, clamp(altM/1200,0,1), "ALT m", fmtM(altM), "#7fd4ff", 6);
+  gauge(x0+gap*1, py, r, clamp(kmh/340,0,1), "SPEED km/j", String(kmh), "#37e08b", 6);
+  gauge(x0+gap*2, py, r, hdg/360, "HEADING°", String(hdg).padStart(3,"0"), "#ffd75e", 8);
+  gauge(x0+gap*3, py, r, fuelFrac, "FUEL", Math.round(fuelFrac*100)+"%", fuelFrac<.25?"#ff5d5d":"#ff9d1c", 5);
+  gauge(x0+gap*4, py, r, clamp(G.throttle,0,1), "THROTTLE", Math.round(G.throttle*100)+"%", "#c792ff", 5);
+  gauge(x0+gap*5, py, r, G.ringsTotal? G.ringsGot/G.ringsTotal : 0, "CINCIN", G.ringsGot+"/"+G.ringsTotal, "#ffc233", Math.max(2,G.ringsTotal));
+  /* strip atas kiri: misi + jarak */
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(8,16,34,.8)";
+  roundRect(12, 12, Math.min(420, W*0.47), 78, 12); ctx.fill();
+  ctx.strokeStyle = "rgba(140,175,255,.4)"; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = `900 ${Math.round(clamp(W*0.02,14,20))}px "Segoe UI",sans-serif`;
+  ctx.fillText("MISI " + (G.mission+1) + "/18 · " + m.name.toUpperCase(), 24, 38);
+  ctx.font = `700 ${Math.round(clamp(W*0.014,11,15))}px "Segoe UI",sans-serif`;
+  ctx.fillStyle = "#cfe2ff";
+  const remain = Math.max(0, Math.round(missionLen() - G.dist));
+  ctx.fillText("Kargo " + m.cargo + " · sisa " + fmtM(remain) + " m · " + G.mode.name, 24, 60);
+  /* bar progres */
+  ctx.fillStyle = "rgba(255,255,255,.18)";
+  roundRect(24, 68, Math.min(396, W*0.47-24), 8, 4); ctx.fill();
+  ctx.fillStyle = "#37e08b";
+  roundRect(24, 68, Math.min(396, W*0.47-24)*clamp(G.dist/missionLen(),0,1), 8, 4); ctx.fill();
+  /* kompas atas kanan */
+  const cxp = W - 74, cyp = 74;
+  ctx.fillStyle = "rgba(8,16,34,.85)"; ctx.beginPath(); ctx.arc(cxp,cyp,52,0,7); ctx.fill();
+  ctx.strokeStyle = "rgba(150,185,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = "900 15px \"Segoe UI\",sans-serif"; ctx.textAlign = "center";
+  const dirs = [["U",0],["T",90],["S",180],["B",270]];
+  for (const [t,deg] of dirs){
+    const a = (deg - G.heading) * Math.PI/180 - Math.PI/2;
+    ctx.fillText(t, cxp+Math.cos(a)*36, cyp+Math.sin(a)*36+5);
+  }
+  ctx.fillStyle = "#ffd75e";
+  ctx.beginPath(); ctx.moveTo(cxp, cyp-46); ctx.lineTo(cxp-6, cyp-34); ctx.lineTo(cxp+6, cyp-34); ctx.closePath(); ctx.fill();
+  ctx.font = "900 17px \"Segoe UI\",sans-serif"; ctx.fillStyle = "#fff";
+  ctx.fillText(String(hdg).padStart(3,"0")+"°", cxp, cyp+6);
+  /* peringatan bahan bakar */
+  if (fuelFrac < .25 && G.phase === "fly"){
+    ctx.font = `900 ${Math.round(clamp(W*0.026,16,26))}px "Segoe UI",sans-serif`;
+    ctx.fillStyle = (Math.sin(G.time*6)>0) ? "#ff5d5d" : "#ffb3b3";
+    ctx.fillText("⚠ BAHAN BAKAR MENIPIS", W/2, H*0.30);
+  }
+  /* indikator fase mendarat */
+  if (G.phase === "approach"){
+    ctx.font = `900 ${Math.round(clamp(W*0.03,18,30))}px "Segoe UI",sans-serif`;
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    ctx.fillText("PENDEKATAN AKHIR — SEJAJARKAN & TURUN PERLAHAN", W/2, H*0.24);
+    const sink = Math.round(-G.vy*3.6);
+    ctx.font = `800 ${Math.round(clamp(W*0.02,14,20))}px "Segoe UI",sans-serif`;
+    ctx.fillStyle = Math.abs(G.lat) < 60 ? "#37e08b" : "#ffd75e";
+    ctx.fillText("Geser: " + Math.round(G.lat) + " m · Turun: " + sink + " km/j", W/2, H*0.24+30);
+  }
+}
+
+/* ---------- partikel ---------- */
+let particles = [];
+function burst(x, y, color, n){
+  for (let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, sp = 40+Math.random()*180;
+    particles.push({ x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-40, life:.9, color, r:2+Math.random()*4 });
+  }
+}
+function drawParticles(dt){
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles){
+    p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt;
+    ctx.fillStyle = p.color; ctx.globalAlpha = clamp(p.life,0,1);
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function showMsg(text, dur){
+  $("msg").textContent = text; G.msgT = dur || 2.2;
+}
+/* ---------- logika terbang ---------- */
+G.vy = 0;
+function update(dt){
+  if (G.screen !== "fly" || G.frozen) return;
+  G.time += dt;
+  if (G.msgT > 0){ G.msgT -= dt; if (G.msgT <= 0) $("msg").textContent = ""; }
+  const pl = G.plane, md = G.mode;
+  /* input kemudi */
+  let steer = 0, climb = 0;
+  if (keys.ArrowLeft || keys.KeyA) steer -= 1;
+  if (keys.ArrowRight || keys.KeyD) steer += 1;
+  if (keys.ArrowUp) climb += 1;
+  if (keys.ArrowDown) climb -= 1;
+  if (keys.KeyW) G.throttle = clamp(G.throttle + dt*.5, .15, 1);
+  if (keys.KeyS) G.throttle = clamp(G.throttle - dt*.5, .15, 1);
+  if (drag){
+    steer = clamp(drag.dx/90, -1, 1);
+    climb = clamp(-drag.dy/90, -1, 1);
+  }
+  if (touchState.left) steer -= 1;
+  if (touchState.right) steer += 1;
+  if (touchState.up) climb += 1;
+  if (touchState.down) climb -= 1;
+  const agility = pl.agility * (1+fxSum("agility"));
+  G.bank = lerp(G.bank, steer*.9, Math.min(1, dt*5));
+  G.pitch = lerp(G.pitch, climb*.55, Math.min(1, dt*5));
+  G.heading += G.bank * 26 * dt;
+  const wind = (G.turbulence + (md.id==="badai" ? .5 : 0)) * md.wind;
+  G.windPhase += dt*2.2;
+  const gust = Math.sin(G.windPhase*3.1)*wind*14 + Math.sin(G.windPhase*7.7)*wind*7;
+  G.lat += (G.bank*120*agility + gust) * dt;
+  G.lat = clamp(G.lat, -620, 620);
+  if (fxSum("stable")) G.lat = lerp(G.lat, G.lat*.995, dt);
+  /* kecepatan & ketinggian */
+  const targetSpeed = (30 + G.throttle*95) * pl.speed * (1+fxSum("speed"));
+  G.speed = lerp(G.speed, targetSpeed, Math.min(1, dt*1.6));
+  const vyTarget = climb * 18 * agility + (G.throttle-.5)*4 - wind*Math.sin(G.windPhase*5.3)*2.4;
+  G.vy = lerp(G.vy, vyTarget, Math.min(1, dt*3.2));
+  G.alt += G.vy * dt;
+  G.alt = clamp(G.alt, 0, 1150);
+  G.dist += G.speed * dt;
+  /* bahan bakar */
+  const burn = (0.55 + G.throttle*1.15) * (1-fxSum("sip")) * (G.turbulence>0 ? 1.35 : 1);
+  G.fuel -= burn * dt * (100/G.fuelMax) * (G.fuelMax/100);
+  if (G.fuel <= 0){ G.fuel = 0; G.throttle = .15; }
+  /* cincin */
+  const ringR = 120 * md.ring * (1+fxSum("ring"));
+  for (const r of G.rings){
+    if (r.got || r.missed) continue;
+    if (G.dist >= r.d){
+      const dx = G.lat - r.x, dy = G.alt - r.y;
+      if (Math.sqrt(dx*dx+dy*dy) <= ringR){
+        r.got = true; G.ringsGot++;
+        const pts = Math.round(10 * pl.cargo * (1+fxSum("cargo")) * md.coin);
+        G.coinsEarned += pts;
+        const p = project(r.d, r.x, r.y);
+        burst(p ? p.x : W/2, p ? p.y : H/2, r.bonus ? "#7df0ff" : "#ffc233", 26);
+        showMsg("CINCIN! +" + pts + " koin (" + G.ringsGot + "/" + G.ringsTotal + ")", 1.6);
+      } else {
+        r.missed = true;
+        showMsg("Cincin terlewat…", 1.4);
+      }
+    }
+  }
+  /* badai */
+  const m = MISSIONS[G.mission];
+  if (G.stormState === "ahead" && G.dist > G.stormAt - 900 && G.phase === "fly"){
+    G.stormState = "decide";
+    $("decText").textContent = STORMS[m.storm].desc +
+      " Mendarat darurat sekarang (misi selesai sebagian, koin cincin tetap dihitung) atau memutar menghindari badai: rute +1.400 m, turbulensi, dan 2 cincin bonus.";
+    $("decision").classList.add("on");
+    showMsg("", 0);
+  }
+  if (G.stormState === "decide"){
+    /* waktu melambat saat memilih */
+    G.dist -= G.speed*dt*0.82;
+  }
+  if (G.stormState === "inside"){
+    G.turbulence = clamp(G.turbulence + dt*.5, 0, 1.6*(1-fxSum("calm")));
+    if (G.dist > G.stormAt + 1600){ G.stormState = "passed"; showMsg("Badai terlewati! Jalur bersih.", 2.4); }
+  } else if (G.stormState === "passed"){
+    G.turbulence = clamp(G.turbulence - dt*.4, 0, 2);
+  }
+  /* fase pendekatan & pendaratan */
+  const L = missionLen();
+  if (G.phase === "fly" && G.dist > L - 1500) G.phase = "approach";
+  if (G.phase === "approach" || G.phase === "fly"){
+    if (G.alt <= 2){
+      touchdown();
+    } else if (G.dist > L + 850){
+      /* melewati landasan: putar balik otomatis gagal */
+      finishMission(false, "Melewati landasan tanpa mendarat.");
+    }
+  }
+  if (G.phase === "landed"){
+    G.landT += dt;
+    G.speed = Math.max(0, G.speed - 26*dt);
+    G.dist += G.speed*dt;
+    if (G.landT > 1.6 && !G.finished) finishMission(true, "");
+  }
+  if (G.fuel <= 0 && G.alt > 2 && G.phase !== "landed"){
+    G.alt -= 14*dt; /* meluncur turun tanpa mesin */
+    if (G.alt <= 2) touchdown(true);
+  }
+}
+function touchdown(forced){
+  const sink = -G.vy;                       /* m/dtk turun */
+  const off = Math.abs(G.lat);
+  const softTol = 9 * (1+fxSum("soft"));
+  const onStrip = off <= 95 && G.dist >= missionLen()-160 && G.dist <= missionLen()+820;
+  if (!onStrip){
+    finishMission(false, forced ? "Bahan bakar habis — mendarat paksa di luar landasan." : "Menyentuh tanah di luar landasan.");
+    return;
+  }
+  if (sink > softTol*2.1){
+    finishMission(false, "Sentuhan terlalu keras — roda patah.");
+    return;
+  }
+  let grade = "C";
+  if (sink <= softTol && off <= 34) grade = "A";
+  else if (sink <= softTol*1.5 && off <= 62) grade = "B";
+  G.grade = grade;
+  G.phase = "landed"; G.landT = 0;
+  const bonus = grade==="A" ? 30 : grade==="B" ? 18 : 8;
+  G.coinsEarned += Math.round(bonus * G.plane.cargo * (1+fxSum("cargo")) * G.mode.coin);
+  showMsg("MENDARAT! Nilai " + grade, 2.6);
+  burst(W/2, H*0.62, "#37e08b", 34);
+}
+function finishMission(ok, reason){
+  if (G.finished) return;
+  G.finished = true;
+  const m = MISSIONS[G.mission];
+  const fuelPct = Math.round(G.fuel/G.fuelMax*100);
+  let newMedals = [];
+  if (ok){
+    const prev = save.done[G.mission];
+    const better = !prev || "ABC".indexOf(G.grade) < "ABC".indexOf(prev.grade);
+    save.done[G.mission] = { grade: better ? G.grade : prev.grade, rings: Math.max(G.ringsGot, prev?prev.rings:0) };
+    save.streakA = G.grade === "A" ? save.streakA+1 : 0;
+  } else {
+    save.streakA = 0;
+  }
+  save.coins += G.coinsEarned; save.totalCoins += G.coinsEarned;
+  const give = (id) => { if (!save.medals.includes(id)){ save.medals.push(id); newMedals.push(MEDALS.find(x=>x.id===id).name); } };
+  if (ok){
+    give("first");
+    if (G.ringsGot === G.ringsTotal && G.ringsTotal > 0) give("perfect");
+    if (G.grade === "A") give("gradeA");
+    if (save.streakA >= 3) give("tripleA");
+    if (G.diverted) give("storm");
+    const landedVols = new Set(Object.keys(save.done).map(i => MISSIONS[i].v));
+    if (landedVols.size >= 6) give("six");
+    if (fuelPct > 40) give("frugal");
+    if (Object.keys(save.done).length >= 18) give("master");
+  }
+  if (save.totalCoins >= 500) give("rich");
+  persist();
+  /* layar hasil */
+  $("resGrade").textContent = ok ? G.grade : "✕";
+  $("resGrade").style.color = ok ? (G.grade==="A" ? "#37e08b" : G.grade==="B" ? "#ffd75e" : "#ffb59a") : "#ff5d5d";
+  const rows = [
+    ["Misi", (G.mission+1) + "/18 · " + m.name],
+    ["Gunung api", volcano().name + " · " + fmtM(volcano().elev) + " m"],
+    ["Hasil", ok ? "Mendarat nilai " + G.grade : "Gagal — " + reason],
+    ["Cincin", G.ringsGot + " dari " + G.ringsTotal],
+    ["Sisa bahan bakar", fuelPct + "%"],
+    ["Koin didapat", "+" + G.coinsEarned],
+    ["Total koin", save.coins],
+  ];
+  if (newMedals.length) rows.push(["Medali baru", newMedals.join(", ")]);
+  $("resRows").innerHTML = rows.map(r => `<div>${r[0]}<b>${r[1]}</b></div>`).join("");
+  setTimeout(() => { if (G.finished && G.screen === "fly") showScreen("result"); }, ok ? 400 : 900);
+}
+
+/* ---------- keputusan badai ---------- */
+$("decLand").addEventListener("click", () => {
+  $("decision").classList.remove("on");
+  G.stormState = "landed-early";
+  G.grade = "C";
+  finishMission(true, "");
+  $("resRows").insertAdjacentHTML("afterbegin", `<div>Keputusan<b>Mendarat darurat sebelum ${STORMS[MISSIONS[G.mission].storm].name}</b></div>`);
+});
+$("decDivert").addEventListener("click", () => {
+  $("decision").classList.remove("on");
+  G.stormState = "inside"; G.diverted = true;
+  const L = MISSIONS[G.mission].len;
+  G.rings.push({ d: G.stormAt+500, x:-160, y:430, r:120, got:false, missed:false, bonus:true });
+  G.rings.push({ d: G.stormAt+1050, x:170, y:360, r:120, got:false, missed:false, bonus:true });
+  G.ringsTotal += 2;
+  showMsg("Memutar menghindari badai — pegang kendali!", 2.6);
+});
+
+/* ---------- input ---------- */
+window.addEventListener("keydown", (e) => {
+  keys[e.code] = true;
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code)) e.preventDefault();
+});
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+cv.addEventListener("pointerdown", (e) => { drag = { x:e.clientX, y:e.clientY, dx:0, dy:0 }; });
+window.addEventListener("pointermove", (e) => { if (drag){ drag.dx = e.clientX-drag.x; drag.dy = e.clientY-drag.y; } });
+window.addEventListener("pointerup", () => { drag = null; });
+const touchState = { left:false, right:false, up:false, down:false };
+function bindTouch(id, key){
+  const el = $(id);
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); touchState[key] = true; });
+  el.addEventListener("pointerup", () => { touchState[key] = false; });
+  el.addEventListener("pointerleave", () => { touchState[key] = false; });
+}
+bindTouch("tLeft","left"); bindTouch("tRight","right"); bindTouch("tUp","up"); bindTouch("tDown","down");
+if (window.matchMedia && window.matchMedia("(pointer:coarse)").matches) $("touch").classList.add("on");
+
+/* ---------- render gabungan ---------- */
+function render(dt){
+  drawSky();
+  ridgePath(0, "rgba(96,128,180,.68)");
+  ridgePath(1, "rgba(56,94,124,.85)");
+  drawVolcano();
+  ridgePath(2, "rgba(30,66,54,.96)");
+  drawGround();
+  drawRunway();
+  drawStormWall();
+  drawRings();
+  drawClouds();
+  drawParticles(dt);
+  drawPlane();
+  if (G.screen === "fly") drawHUD();
+  /* getaran turbulensi */
+  if (G.turbulence > 0.05 && G.screen === "fly"){
+    ctx.save();
+    ctx.translate((Math.random()-.5)*G.turbulence*7, (Math.random()-.5)*G.turbulence*7);
+    ctx.restore();
+  }
+}
+let lastT = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now-lastT)/1000); lastT = now;
+  update(dt);
+  render(dt);
+  requestAnimationFrame(loop);
+}
+/* ---------- layar & menu ---------- */
+const SCREENS = { title:"scrTitle", missions:"scrMissions", hangar:"scrHangar", medals:"scrMedals", help:"scrHelp", result:"scrResult" };
+function showScreen(name){
+  G.screen = name;
+  for (const k in SCREENS) $(SCREENS[k]).classList.toggle("on", k === name);
+  $("hud").classList.toggle("on", name === "fly");
+  if (name === "title") buildTitle();
+  if (name === "missions") buildMissions();
+  if (name === "hangar") buildHangar();
+  if (name === "medals") buildMedals();
+  $("status").textContent = "Layar " + name;
+}
+function startFlight(idx){
+  setupMission(idx, G.seed || 1);
+  showScreen("fly");
+  const m = MISSIONS[idx];
+  showMsg("MISI " + (idx+1) + ": " + m.name + " — antar " + m.cargo + "!", 2.8);
+}
+function buildTitle(){
+  $("titleCoins").textContent = save.coins;
+  $("titleMedals").textContent = save.medals.length + "/9";
+  $("titleVolcanoes").innerHTML = VOLCANOES.map((v,i) => {
+    const doneCount = MISSIONS.filter((m,j) => m.v===i && save.done[j]).length;
+    return `<div class="card"><div class="no">GUNUNG API ${i+1} · ${v.region.toUpperCase()}</div>
+      <div class="nm">${v.name} · ${fmtM(v.elev)} m</div>
+      <div class="mt">3 misi · selesai ${doneCount}/3</div></div>`;
+  }).join("");
+}
+function buildMissions(){
+  $("modePick").innerHTML = MODES.map(m =>
+    `<button data-mode="${m.id}" class="${save.mode===m.id?"sel":""}">${m.name}<br><small>${m.desc}</small></button>`).join("");
+  for (const b of $("modePick").querySelectorAll("button"))
+    b.addEventListener("click", () => { save.mode = b.dataset.mode; persist(); buildMissions(); });
+  $("missionGrid").innerHTML = MISSIONS.map((m,i) => {
+    const v = VOLCANOES[m.v], un = missionUnlocked(i), d = save.done[i];
+    return `<div class="card ${un?"":"locked"}">
+      <div class="no">MISI ${i+1}/18 · ${v.name} ${fmtM(v.elev)} m</div>
+      <div class="nm">${m.name}${d?`<span class="grade g${d.grade}">${d.grade}</span>`:""}</div>
+      <div class="mt">Kargo: ${m.cargo}<br>${m.rings} cincin · ${fmtM(m.len)} m${m.storm>=0?`<br>⚠ ${STORMS[m.storm].name}`:""}${d?`<br>Cincin terbaik: ${d.rings}/${m.rings}`:""}</div>
+      <button class="small primary" data-fly="${i}" ${un?"":"disabled"}>${un?"Terbang":"Terkunci"}</button></div>`;
+  }).join("");
+  for (const b of $("missionGrid").querySelectorAll("[data-fly]"))
+    b.addEventListener("click", () => startFlight(Number(b.dataset.fly)));
+}
+function statBar(label, val){
+  return `<div class="lbl"><span>${label}</span><span>${Math.round(val*100)}</span></div><div class="stat"><i style="width:${clamp(val/2,0,1)*100}%"></i></div>`;
+}
+function buildHangar(){
+  $("hangarCoins").textContent = save.coins;
+  $("planeGrid").innerHTML = PLANES.map(p => {
+    const owned = save.planes.includes(p.id), active = save.plane === p.id;
+    return `<div class="card"><div class="no">${active?"AKTIF":owned?"DIMILIKI":"HARGA "+p.cost+" KOIN"}</div>
+      <div class="nm" style="color:${p.trim}">${p.name}</div>
+      <div class="mt">${p.desc}</div>
+      ${statBar("Kecepatan", p.speed)}${statBar("Kelincahan", p.agility)}${statBar("Tangki", p.tank)}${statBar("Kargo", p.cargo)}
+      <button class="small ${active?"":"primary"}" data-plane="${p.id}" ${active?"disabled":""}>${active?"Dipakai":owned?"Pakai":"Beli · "+p.cost}</button></div>`;
+  }).join("");
+  for (const b of $("planeGrid").querySelectorAll("[data-plane]"))
+    b.addEventListener("click", () => {
+      const p = PLANES.find(x=>x.id===b.dataset.plane);
+      if (!save.planes.includes(p.id)){
+        if (save.coins < p.cost){ showMsg("Koin tidak cukup!", 1.6); return; }
+        save.coins -= p.cost; save.planes.push(p.id);
+      }
+      save.plane = p.id; persist(); buildHangar(); buildTitle();
+    });
+  $("refitGrid").innerHTML = REFITS.map(r => {
+    const owned = save.refits.includes(r.id);
+    return `<div class="card"><div class="no">${owned?"TERPASANG":"HARGA "+r.cost+" KOIN"}</div>
+      <div class="nm">${r.name}</div><div class="mt">${r.desc}</div>
+      <button class="small ${owned?"":"primary"}" data-refit="${r.id}" ${owned?"disabled":""}>${owned?"Terpasang ✓":"Pasang · "+r.cost}</button></div>`;
+  }).join("");
+  for (const b of $("refitGrid").querySelectorAll("[data-refit]"))
+    b.addEventListener("click", () => {
+      const r = REFITS.find(x=>x.id===b.dataset.refit);
+      if (save.coins < r.cost){ showMsg("Koin tidak cukup!", 1.6); return; }
+      save.coins -= r.cost; save.refits.push(r.id); persist(); buildHangar(); buildTitle();
+    });
+}
+function buildMedals(){
+  $("medalGrid").innerHTML = MEDALS.map(m => {
+    const got = save.medals.includes(m.id);
+    return `<div class="card ${got?"":"locked"}"><div class="no">${got?"★ DIDAPAT":"☆ BELUM"}</div>
+      <div class="nm">${got?"🏅":"🔒"} ${m.name}</div><div class="mt">${m.desc}</div></div>`;
+  }).join("");
+}
+$("btnFly").addEventListener("click", () => showScreen("missions"));
+$("btnHangar").addEventListener("click", () => showScreen("hangar"));
+$("btnMedals").addEventListener("click", () => showScreen("medals"));
+$("btnHelp").addEventListener("click", () => showScreen("help"));
+$("btnBackTitle1").addEventListener("click", () => showScreen("title"));
+$("btnBackTitle2").addEventListener("click", () => showScreen("title"));
+$("btnBackTitle3").addEventListener("click", () => showScreen("title"));
+$("btnBackTitle4").addEventListener("click", () => showScreen("title"));
+$("btnAgain").addEventListener("click", () => startFlight(G.mission));
+$("btnToMissions").addEventListener("click", () => showScreen("missions"));
+$("btnToTitle").addEventListener("click", () => showScreen("title"));
+
+/* ---------- mode screenshot (scene deterministik) ---------- */
+const qs = new URLSearchParams(location.search);
+function applyShot(){
+  const shot = qs.get("shot");
+  const seed = Number(qs.get("seed") || 1);
+  G.seed = seed;
+  if (!shot){ setupMission(0, seed); showScreen("title"); return; }
+  G.shotMode = shot; G.frozen = true;
+  if (shot === "cover"){
+    setupMission(0, seed);
+    G.dist = 1250; G.lat = -40; G.alt = 430; G.speed = 78; G.throttle = .72; G.heading = 88;
+    G.bank = .18; G.pitch = .1; G.time = 3.2;
+    G.rings[0].d = 2380; G.rings[0].x = -30; G.rings[0].y = 440;
+    G.rings[1].d = 3480; G.rings[1].x = 230; G.rings[1].y = 560;
+    G.ringsGot = 1; G.ringsTotal = 3;
+    showScreen("fly");
+    showMsg("CINCIN DI DEPAN — LURUSKAN PESAWAT!", 99);
+  } else if (shot === "menu"){
+    setupMission(0, seed);
+    save.done = {0:{grade:"A",rings:3},1:{grade:"B",rings:2},2:{grade:"A",rings:2},3:{grade:"B",rings:3}};
+    save.coins = 260;
+    showScreen("missions");
+  } else if (shot === "storm"){
+    setupMission(2, seed);
+    G.dist = G.stormAt - 950; G.lat = 30; G.alt = 460; G.speed = 74; G.throttle = .68; G.heading = 94;
+    G.bank = -.22; G.time = 5.1; G.turbulence = .8;
+    G.ringsGot = 1;
+    showScreen("fly");
+    G.stormState = "decide";
+    $("decText").textContent = STORMS[0].desc +
+      " Mendarat darurat sekarang (misi selesai sebagian, koin cincin tetap dihitung) atau memutar menghindari badai: rute +1.400 m, turbulensi, dan 2 cincin bonus.";
+    $("decision").classList.add("on");
+  } else if (shot === "hangar"){
+    setupMission(0, seed);
+    save.coins = 640; save.planes = ["capung","elang","garuda"]; save.plane = "garuda";
+    save.refits = ["turbo","tank","compass","lamp"];
+    save.medals = ["first","perfect","gradeA","frugal"];
+    showScreen("hangar");
+  }
+  /* render beberapa frame agar scene stabil sebelum difoto */
+  for (let i=0;i<3;i++) render(0.016);
+  window.__ready = true;
+}
+
+/* ---------- hook tes otomatis ---------- */
+window.__game = {
+  get state(){ return { screen:G.screen, phase:G.phase, dist:Math.round(G.dist), alt:Math.round(G.alt),
+    ringsGot:G.ringsGot, ringsTotal:G.ringsTotal, grade:G.grade, finished:G.finished,
+    fuel:Math.round(G.fuel), lat:Math.round(G.lat), storm:G.stormState }; },
+  start(i){ startFlight(i||0); },
+  setDist(d){ G.dist = d; },
+  aimRing(){ const r = G.rings.find(x=>!x.got && !x.missed); if (r){ G.lat = r.x; G.alt = r.y; } },
+  land(){ G.dist = missionLen()-60; G.lat = 0; G.alt = 7; G.vy = -3; G.throttle = .3; },
+  divert(){ $("decDivert").click(); },
+  counts(){ return { missions:MISSIONS.length, rings:MISSIONS.reduce((s,m)=>s+m.rings,0),
+    volcanoes:VOLCANOES.length, planes:PLANES.length, refits:REFITS.length, medals:MEDALS.length,
+    storms:STORMS.length, modes:MODES.length }; },
+};
+
+applyShot();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
